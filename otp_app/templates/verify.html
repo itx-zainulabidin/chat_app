@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Email OTP Verification</title>
+</head>
+
+<body>
+  <h2>Email OTP Verification</h2>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <p style="color: {% if category == 'success' %}green{% elif category == 'danger' %}red{% else %}blue{% endif %};">
+    {{ message }}
+  </p>
+  {% endfor %}
+  {% endwith %}
+
+  {% if not session.get('otp') %}
+  <form method="post">
+    <input type="email" name="email" placeholder="Enter your email" required />
+    <input type="submit" value="Send OTP" />
+  </form>
+  {% else %}
+  <form method="post">
+    <input type="text" name="otp" placeholder="Enter OTP" required />
+    <input type="submit" value="Verify OTP" />
+  </form>
+  {% endif %}
+</body>
+
+</html>
