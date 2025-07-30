@@ -1,55 +1,166 @@
+# from flask import Flask, render_template, request, redirect, url_for, flash, session
+# from flask_mail import Mail, Message
+# import random
+# from dotenv import load_dotenv
+# import os
+# load_dotenv()
+
+# app = Flask(__name__)
+
+# app.secret_key = os.getenv("SECRET_KEY")
+
+
+# # Configure Mailtrap SMTP
+# app.config['MAIL_SERVER'] = os.getenv("MAIL_SERVER")
+# app.config['MAIL_PORT'] = os.getenv("MAIL_PORT")
+# app.config['MAIL_USERNAME'] = os.getenv("MAIL_USERNAME")
+# app.config['MAIL_PASSWORD'] = os.getenv("MAIL_PASSWORD")
+# app.config['MAIL_USE_TLS'] = os.getenv("MAIL_USE_TLS") == 'True'
+# app.config['MAIL_USE_SSL'] = os.getenv("MAIL_USE_SSL") == 'True'
+# app.config['MAIL_DEFAULT_SENDER'] = os.getenv("MAIL_DEFAULT_SENDER")
+
+# mail = Mail(app)
+
+# # Route to input email
+# @app.route('/', methods=['GET', 'POST'])
+# def send_otp():
+#     if request.method == 'POST':
+#         email = request.form['email']
+#         otp = str(random.randint(100000, 999999))
+#         session['otp'] = otp
+#         session['email'] = email
+
+#         # Send OTP email
+#         msg = Message("Your OTP Code", recipients=[email])
+#         msg.body = f"Your OTP is: {otp}"
+#         mail.send(msg)
+
+#         flash("OTP sent to your email!", "info")
+#         return redirect(url_for('verify_otp'))
+#     return render_template('verify.html')
+
+# # Route to verify OTP
+# @app.route('/verify', methods=['GET', 'POST'])
+# def verify_otp():
+#     if request.method == 'POST':
+#         user_otp = request.form['otp']
+#         if user_otp == session.get('otp'):
+#             flash("Email Verified Successfully!", "success")
+#             # return render_template("joinChat.html")
+#         else:
+#             flash("Invalid OTP. Try again.", "danger")
+#     return render_template('verify.html')
+
+# if __name__ == '__main__':
+#     app.run(debug=True)
+
+
+
+
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from flask_mail import Mail, Message
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+from models import db, User
+from config import Config
 import random
-from dotenv import load_dotenv
-import os
-load_dotenv()
 
 app = Flask(__name__)
+app.config.from_object(Config)
 
-app.secret_key = os.getenv("SECRET_KEY")
-
-
-# Configure Mailtrap SMTP
-app.config['MAIL_SERVER'] = os.getenv("MAIL_SERVER")
-app.config['MAIL_PORT'] = os.getenv("MAIL_PORT")
-app.config['MAIL_USERNAME'] = os.getenv("MAIL_USERNAME")
-app.config['MAIL_PASSWORD'] = os.getenv("MAIL_PASSWORD")
-app.config['MAIL_USE_TLS'] = os.getenv("MAIL_USE_TLS") == 'True'
-app.config['MAIL_USE_SSL'] = os.getenv("MAIL_USE_SSL") == 'True'
-app.config['MAIL_DEFAULT_SENDER'] = os.getenv("MAIL_DEFAULT_SENDER")
-
+db.init_app(app)
 mail = Mail(app)
 
-# Route to input email
-@app.route('/', methods=['GET', 'POST'])
-def send_otp():
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
+# Routes
+@app.route('/')
+def home():
+    return redirect(url_for('login'))
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
     if request.method == 'POST':
+        name = request.form['name']
         email = request.form['email']
+        password = request.form['password']
+
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user:
+            flash("Email already registered.", "danger")
+            return redirect(url_for('register'))
+
         otp = str(random.randint(100000, 999999))
         session['otp'] = otp
+        session['name'] = name
         session['email'] = email
+        session['password'] = generate_password_hash(password)
 
-        # Send OTP email
         msg = Message("Your OTP Code", recipients=[email])
         msg.body = f"Your OTP is: {otp}"
         mail.send(msg)
 
         flash("OTP sent to your email!", "info")
-        return redirect(url_for('verify_otp'))
-    return render_template('verify.html')
+        return redirect(url_for('verify'))
 
-# Route to verify OTP
+    return render_template('register.html')
+
 @app.route('/verify', methods=['GET', 'POST'])
-def verify_otp():
+def verify():
     if request.method == 'POST':
         user_otp = request.form['otp']
         if user_otp == session.get('otp'):
-            flash("Email Verified Successfully!", "success")
-            # return render_template("joinChat.html")
+            new_user = User(
+                name=session.get('name'),
+                email=session.get('email'),
+                password_hash=session.get('password'),
+                is_verified=True
+            )
+            db.session.add(new_user)
+            db.session.commit()
+            flash("Registration complete. Please log in.", "success")
+            return redirect(url_for('login'))
         else:
-            flash("Invalid OTP. Try again.", "danger")
+            flash("Incorrect OTP.", "danger")
     return render_template('verify.html')
 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form['email']
+        password = request.form['password']
+
+        user = User.query.filter_by(email=email).first()
+        if user and check_password_hash(user.password_hash, password):
+            if user.is_verified:
+                login_user(user)
+                return redirect(url_for('dashboard'))
+            else:
+                flash("Email not verified.", "danger")
+        else:
+            flash("Invalid credentials.", "danger")
+    return render_template('login.html')
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    return render_template('dashboard.html', name=current_user.name)
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash("Logged out successfully.", "info")
+    return redirect(url_for('login'))
+
 if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
     app.run(debug=True)
