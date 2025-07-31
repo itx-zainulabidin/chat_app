@@ -65,12 +65,21 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, User
 from config import Config
 import random
+from flask_socketio import SocketIO, emit, join_room
+
+
+def get_room_name(id1, id2):
+    return f"room_{min(id1, id2)}_{max(id1, id2)}"
+
+
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
 db.init_app(app)
 mail = Mail(app)
+
+socketio = SocketIO(app) 
 
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -160,7 +169,74 @@ def logout():
     flash("Logged out successfully.", "info")
     return redirect(url_for('login'))
 
+
+@app.route('/chat')
+@login_required
+def chat():
+    return render_template("chat.html", name=current_user.name)
+
+@app.route('/chat-list')
+@login_required
+def chat_list():
+    users = User.query.filter(User.id != current_user.id).all()
+    for user in users:
+        print("User ..............", user)
+    return render_template('chat_list.html', users=users)
+
+@app.route('/chat/<int:user_id>')
+@login_required
+def private_chat(user_id):
+    other_user = User.query.get_or_404(user_id)
+    if other_user.id == current_user.id:
+        flash("You cannot chat with yourself.", "danger")
+        return redirect(url_for('chat_list'))
+
+    room_name = get_room_name(current_user.id, other_user.id)
+    return render_template('private_chat.html', other_user=other_user, room=room_name)
+
+
+
+
+@socketio.on('message')
+def handle_message(data):
+    print(f"Message from {data['name']}: {data['message']}")
+    emit('message', data, broadcast=True)
+
+
+@socketio.on("join_room")
+def handle_join_room(data):
+    room = data["room"]
+    join_room(room)
+    print(f"{data['username']} joined room {room}")
+
+@socketio.on("private_message")
+def handle_private_message(data):
+    emit("receive_message", data, room=data["room"])
+
+# @socketio.on('join_room')
+# def on_join(data):
+#     room = data['room']
+#     join_room(room)
+#     emit('message', {'msg': f"{data['username']} has joined the chat."}, room=room)
+
+@socketio.on('send_message')
+def handle_send_message(data):
+    room = data['room']
+    message = data['msg']
+    emit('message', {'msg': f"{data['username']}: {message}"}, room=room)
+
+
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
-    app.run(debug=True)
+    socketio.run(app, debug=True)
+
+
+
+
+
+# if __name__ == '__main__':
+#     with app.app_context():
+#         db.create_all()
+#     app.run(debug=True)
