@@ -1,33 +1,3 @@
-<!-- <h3>Chat with {{ other_user.name }}</h3>
-<div id="chat-box" style="height: 300px; border: 1px solid #ccc; overflow-y: scroll;"></div>
-<input type="text" id="message-input" placeholder="Type...">
-<button onclick="sendMessage()">Send</button>
-
-<script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
-<script>
-    const socket = io();
-    const username = "{{ current_user.name }}";
-    const room = "{{ room }}";
-
-    socket.emit('join_room', {username, room});
-
-    socket.on('message', data => {
-        const box = document.getElementById('chat-box');
-        box.innerHTML += `<p>${data.msg}</p>`;
-        box.scrollTop = box.scrollHeight;
-    });
-
-    function sendMessage() {
-        const msgInput = document.getElementById('message-input');
-        const message = msgInput.value;
-        if (message.trim() !== "") {
-            socket.emit('send_message', {username, room, msg: message});
-            msgInput.value = '';
-        }
-    }
-</script> -->
-
-
 <h3>Chat with {{ target }}</h3>
 <div id="chat-box"></div>
 <input type="text" id="message" placeholder="Type your message...">
@@ -37,7 +7,7 @@
 <script>
   const socket = io();
   const room = "{{ room }}";
-  const username = "{{ current_user.username }}";
+  const username = "{{ current_user.name }}";
 
   socket.emit("join_room", { room, username });
 
@@ -45,10 +15,12 @@
     const message = document.getElementById("message").value;
     socket.emit("private_message", { room, message, sender: username });
     document.getElementById("message").value = "";
+    console.log(message)
   }
 
   socket.on("receive_message", (data) => {
     const box = document.getElementById("chat-box");
-    box.innerHTML += `<p><strong>${data.sender}:</strong> ${data.message}</p>`;
+    box.innerHTML += `<p><strong>${data.sender} :</strong> ${data.message} </p>`;
+    console.log("zain", username)
   });
 </script>
