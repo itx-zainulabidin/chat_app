@@ -1,38 +1,18 @@
-<!-- <!DOCTYPE html>
-<html>
-
-<head>
-  <title>Email OTP Verification</title>
-</head>
-
-<body>
-  <h2>Email OTP Verification</h2>
-  {% with messages = get_flashed_messages(with_categories=true) %}
-  {% for category, message in messages %}
-  <p style="color: {% if category == 'success' %}green{% elif category == 'danger' %}red{% else %}blue{% endif %};">
-    {{ message }}
-  </p>
-  {% endfor %}
-  {% endwith %}
-
-  {% if not session.get('otp') %}
-  <form method="post">
-    <input type="email" name="email" placeholder="Enter your email" required />
-    <input type="submit" value="Send OTP" />
-  </form>
-  {% else %}
-  <form method="post">
-    <input type="text" name="otp" placeholder="Enter OTP" required />
-    <input type="submit" value="Verify OTP" />
-  </form>
-  {% endif %}
-</body>
-
-</html> -->
-
-
-<h3>Enter OTP sent to your email</h3>
-<form method="POST">
-  <input name="otp" placeholder="OTP" required><br>
-  <button type="submit">Verify</button>
-</form>
+{% extends "base.html" %}
+{% block content %}
+<div class="container d-flex justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="card shadow-lg p-4" style="max-width: 400px; width: 100%;">
+        <h3 class="text-center mb-4">Verify Your Email</h3>
+        <p class="text-center text-muted">Enter the OTP sent to your email</p>
+        <form method="POST">
+            <div class="mb-3">
+                <input name="otp" type="text" class="form-control text-center" placeholder="Enter OTP" required maxlength="6">
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Verify</button>
+            <div class="text-center mt-3">
+                <a href="{{ url_for('register') }}">Back to Register</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

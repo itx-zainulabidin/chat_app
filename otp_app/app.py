@@ -27,7 +27,6 @@ login_manager.login_view = 'login'
 def load_user(user_id):
     return User.query.get(int(user_id))
 
-# Helper function for room naming
 def get_room_name(id1, id2):
     return f"room_{min(id1, id2)}_{max(id1, id2)}"
 
@@ -234,14 +233,6 @@ def handle_group_message(data):
 
 
 # ---------------- AUTO DELETE EXPIRED MESSAGES ---------------- #
-
-# def delete_expired_messages():
-#     with app.app_context():
-#         deleted_count = db.session.query(Messages).filter(Messages.expires_at < datetime.utcnow()).delete()
-#         db.session.commit()
-#         if deleted_count > 0:
-#             print(f"Deleted {deleted_count} expired messages")
-
 
 def delete_expired_messages():
     with app.app_context():
