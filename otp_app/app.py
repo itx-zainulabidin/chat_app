@@ -1,72 +1,12 @@
 # from flask import Flask, render_template, request, redirect, url_for, flash, session
 # from flask_mail import Mail, Message
-# import random
-# from dotenv import load_dotenv
-# import os
-# load_dotenv()
-
-# app = Flask(__name__)
-
-# app.secret_key = os.getenv("SECRET_KEY")
-
-
-# # Configure Mailtrap SMTP
-# app.config['MAIL_SERVER'] = os.getenv("MAIL_SERVER")
-# app.config['MAIL_PORT'] = os.getenv("MAIL_PORT")
-# app.config['MAIL_USERNAME'] = os.getenv("MAIL_USERNAME")
-# app.config['MAIL_PASSWORD'] = os.getenv("MAIL_PASSWORD")
-# app.config['MAIL_USE_TLS'] = os.getenv("MAIL_USE_TLS") == 'True'
-# app.config['MAIL_USE_SSL'] = os.getenv("MAIL_USE_SSL") == 'True'
-# app.config['MAIL_DEFAULT_SENDER'] = os.getenv("MAIL_DEFAULT_SENDER")
-
-# mail = Mail(app)
-
-# # Route to input email
-# @app.route('/', methods=['GET', 'POST'])
-# def send_otp():
-#     if request.method == 'POST':
-#         email = request.form['email']
-#         otp = str(random.randint(100000, 999999))
-#         session['otp'] = otp
-#         session['email'] = email
-
-#         # Send OTP email
-#         msg = Message("Your OTP Code", recipients=[email])
-#         msg.body = f"Your OTP is: {otp}"
-#         mail.send(msg)
-
-#         flash("OTP sent to your email!", "info")
-#         return redirect(url_for('verify_otp'))
-#     return render_template('verify.html')
-
-# # Route to verify OTP
-# @app.route('/verify', methods=['GET', 'POST'])
-# def verify_otp():
-#     if request.method == 'POST':
-#         user_otp = request.form['otp']
-#         if user_otp == session.get('otp'):
-#             flash("Email Verified Successfully!", "success")
-#             # return render_template("joinChat.html")
-#         else:
-#             flash("Invalid OTP. Try again.", "danger")
-#     return render_template('verify.html')
-
-# if __name__ == '__main__':
-#     app.run(debug=True)
-
-
-
-
-# from flask import Flask, render_template, request, redirect, url_for, flash, session
-# from flask_mail import Mail, Message
 # from flask_sqlalchemy import SQLAlchemy
 # from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 # from werkzeug.security import generate_password_hash, check_password_hash
-# from models import db, User, Messages
+# from models import db, User
 # from config import Config
 # import random
 # from flask_socketio import SocketIO, emit, join_room
-# from datetime import datetime, timedelta
 
 
 # def get_room_name(id1, id2):
@@ -193,18 +133,7 @@
 #         return redirect(url_for('chat_list'))
 
 #     room_name = get_room_name(current_user.id, other_user.id)
-#     # deleting messages that are expired
-#     Messages.query.filter(Messages.expires_at < datetime.utcnow()).delete()
-#     db.session.commit()
-
-#      # Fetching messages that are not expired yet
-#     messages = Messages.query.filter(
-#         ((Messages.sender_id == current_user.id) & (Messages.receiver_id == other_user.id)) |
-#         ((Messages.sender_id == other_user.id) & (Messages.receiver_id == current_user.id)),
-#         (Messages.expires_at > datetime.utcnow())
-#     ).order_by(Messages.timestamp.asc()).all()
-    
-#     return render_template('private_chat.html', other_user=other_user, room=room_name, target = other_user.name)
+#     return render_template('private_chat.html', other_user=other_user, room=room_name)
 
 
 
@@ -221,41 +150,10 @@
 #     join_room(room)
 #     print(f"{data['username']} joined room {room}")
 
-# # @socketio.on("private_message")
-# # def handle_private_message(data):
-# #     emit("receive_message", data, room=data["room"])
-
 # @socketio.on("private_message")
 # def handle_private_message(data):
-#     sender_id = data["sender_id"]
-#     receiver_id = data["receiver_id"]
-#     message_text = data["msg"]
-
-#     # Save message to DB with 3-day expiry
-#     new_message = Message(
-#         sender_id=sender_id,
-#         receiver_id=receiver_id,
-#         message=message_text,
-#         expires_at=datetime.utcnow() + timedelta(days=3)
-#     )
-#     db.session.add(new_message)
-#     db.session.commit()
-
-#     # Broadcast to room
 #     emit("receive_message", data, room=data["room"])
 
-
-
-
-# # @socketio.on('join_room')
-# # def on_join(data):
-# #     room = data['room']
-# #     join_room(room)
-# #     emit('message', {'msg': f"{data['username']} has joined the chat."}, room=room)
-
-# # @socketio.on('receive_message')
-# # def handle_receive_message(data):
-    
 
 # @socketio.on('send_message')
 # def handle_send_message(data):
@@ -272,37 +170,27 @@
 
 
 
-
-
-# if __name__ == '__main__':
-#     with app.app_context():
-#         db.create_all()
-#     app.run(debug=True)
-
-
-
 from flask import Flask, render_template, request, redirect, url_for, flash, session
-from flask_mail import Mail, Message as MailMessage
+from flask_mail import Mail, Message
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask_socketio import SocketIO, emit, join_room
+from apscheduler.schedulers.background import BackgroundScheduler
+from datetime import datetime, timedelta
+import random
 from models import db, User, Messages
 from config import Config
-import random
-from flask_socketio import SocketIO, emit, join_room
-from datetime import datetime, timedelta
-
-# Helper function for generating room names
-def get_room_name(id1, id2):
-    return f"room_{min(id1, id2)}_{max(id1, id2)}"
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
+# Initialize extensions
 db.init_app(app)
 mail = Mail(app)
 socketio = SocketIO(app)
 
+# Login Manager
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
@@ -311,7 +199,11 @@ login_manager.login_view = 'login'
 def load_user(user_id):
     return User.query.get(int(user_id))
 
-# ---------- Routes ----------
+# Helper function for room naming
+def get_room_name(id1, id2):
+    return f"room_{min(id1, id2)}_{max(id1, id2)}"
+
+# ---------------- ROUTES ---------------- #
 
 @app.route('/')
 def home():
@@ -335,7 +227,7 @@ def register():
         session['email'] = email
         session['password'] = generate_password_hash(password)
 
-        msg = MailMessage("Your OTP Code", recipients=[email])
+        msg = Message("Your OTP Code", recipients=[email])
         msg.body = f"Your OTP is: {otp}"
         mail.send(msg)
 
@@ -343,6 +235,10 @@ def register():
         return redirect(url_for('verify'))
 
     return render_template('register.html')
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    return render_template('dashboard.html', name=current_user.name)
 
 @app.route('/verify', methods=['GET', 'POST'])
 def verify():
@@ -380,19 +276,12 @@ def login():
             flash("Invalid credentials.", "danger")
     return render_template('login.html')
 
-@app.route('/dashboard')
-@login_required
-def dashboard():
-    return render_template('dashboard.html', name=current_user.name)
-
 @app.route('/logout')
 @login_required
 def logout():
     logout_user()
     flash("Logged out successfully.", "info")
     return redirect(url_for('login'))
-
-# ---------- Chat Routes ----------
 
 @app.route('/chat-list')
 @login_required
@@ -414,16 +303,16 @@ def private_chat(user_id):
     Messages.query.filter(Messages.expires_at < datetime.utcnow()).delete()
     db.session.commit()
 
-    # Fetch messages that are not expired
+    # Fetch active messages
     messages = Messages.query.filter(
         ((Messages.sender_id == current_user.id) & (Messages.receiver_id == other_user.id)) |
         ((Messages.sender_id == other_user.id) & (Messages.receiver_id == current_user.id)),
         (Messages.expires_at > datetime.utcnow())
     ).order_by(Messages.timestamp.asc()).all()
 
-    return render_template('private_chat.html', other_user=other_user, room=room_name, target=other_user.name, messages=messages)
+    return render_template('private_chat.html', other_user=other_user, room=room_name, messages=messages)
 
-# ---------- Socket.IO Events ----------
+# ---------------- SOCKET EVENTS ---------------- #
 
 @socketio.on("join_room")
 def handle_join_room(data):
@@ -431,24 +320,39 @@ def handle_join_room(data):
     join_room(room)
     print(f"{data['username']} joined room {room}")
 
+
+
 @socketio.on("private_message")
 def handle_private_message(data):
-    sender_id = data["sender_id"]
-    receiver_id = data["receiver_id"]
-    message_text = data["msg"]
-
-    # Save message to DB with 3-day expiry
-    new_message = Messages(
-        sender_id=sender_id,
-        receiver_id=receiver_id,
-        message=message_text,
-        expires_at=datetime.utcnow() + timedelta(days=3)
-    )
+    message_text = data.get("message")
+    room = data.get("room")
+    ids = room.replace("room_", "").split("_")
+    sender_id = current_user.id
+    receiver_id = int(ids[0]) if int(ids[1]) == current_user.id else int(ids[1])
+    # Save message in DB
+    new_message = Messages(sender_id, receiver_id, message_text, days=10)
     db.session.add(new_message)
     db.session.commit()
-
-    # Broadcast to room
     emit("receive_message", data, room=data["room"])
+
+
+
+
+
+# ---------------- AUTO DELETE EXPIRED MESSAGES ---------------- #
+
+def delete_expired_messages():
+    with app.app_context():
+        deleted_count = db.session.query(Messages).filter(Messages.expires_at < datetime.utcnow()).delete()
+        db.session.commit()
+        if deleted_count > 0:
+            print(f"Deleted {deleted_count} expired messages")
+
+scheduler = BackgroundScheduler()
+scheduler.add_job(delete_expired_messages, 'interval', hours=2)
+scheduler.start()
+
+# ---------------- RUN APP ---------------- #
 
 if __name__ == '__main__':
     with app.app_context():

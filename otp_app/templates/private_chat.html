@@ -1,26 +1,44 @@
-<h3>Chat with {{ target }}</h3>
-<div id="chat-box"></div>
-<input type="text" id="message" placeholder="Type your message...">
-<button onclick="sendMessage()">Send</button>
+<h3>Chat with {{ other_user.name }}</h3>
 
-<script src="//cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.4/socket.io.min.js"></script>
+<div id="chat-box" {% for msg in messages %} <p>
+  <strong>
+    {% if msg.sender_id == current_user.id %}
+    You
+    {% else %}
+    {{ other_user.name }}
+    {% endif %}
+  </strong>: {{ msg.message }}
+  </p>
+  {% endfor %}
+</div>
+
+<input type="text" id="message" placeholder="Type a message">
+<button onclick="sendMessage()">Send</button><br>
+<a href="{{ url_for('dashboard') }}">dashboard</a>
+
+<script src="https://cdn.socket.io/4.0.1/socket.io.min.js"></script>
 <script>
   const socket = io();
-  const room = "{{ room }}";
-  const username = "{{ current_user.name }}";
-
-  socket.emit("join_room", { room, username });
+  socket.emit("join_room", { room: "{{ room }}", username: "{{ current_user.name }}" });
 
   function sendMessage() {
     const message = document.getElementById("message").value;
-    socket.emit("private_message", { room, message, sender: username });
+    if (message.trim() === "") return;
+
+
+    socket.emit("private_message", {
+      room: "{{ room }}",
+      message: message,
+      sender_id: "{{ current_user.id }}",
+      receiver_id: "{{ other_user.id }}",
+      username: "{{ current_user.name }}"
+    });
+
     document.getElementById("message").value = "";
-    console.log(message)
   }
 
   socket.on("receive_message", (data) => {
-    const box = document.getElementById("chat-box");
-    box.innerHTML += `<p><strong>${data.sender} :</strong> ${data.message} </p>`;
-    console.log("zain", username)
+    const chatBox = document.getElementById("chat-box");
+    chatBox.innerHTML += `<p><strong>${data.username == "{{current_user.name}}" ? "You" : data.username}:</strong> ${data.message}</p>`;
   });
 </script>
