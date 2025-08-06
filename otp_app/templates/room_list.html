@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-3">Group Chat Rooms</h2>
+    <a href="{{ url_for('create_room') }}" class="btn btn-primary mb-3">Create New Room</a>
+    
+    {% if rooms %}
+        <ul class="list-group">
+            {% for room in rooms %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>{{ room.name }}</strong>
+                        <p class="mb-0 text-muted">{{ room.description }}</p>
+                    </div>
+                    <a href="{{ url_for('group_chat', room_id=room.id) }}" class="btn btn-sm btn-success">Join</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="alert alert-info">No rooms available. Create one!</div>
+    {% endif %}
+</div>
+{% endblock %}
