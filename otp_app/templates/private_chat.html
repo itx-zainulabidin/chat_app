@@ -1,56 +1,10 @@
-<!-- <h3>Chat with {{ other_user.name }}</h3>
-
-<div id="chat-box" {% for msg in messages %} <p>
-  <strong>
-    {% if msg.sender_id == current_user.id %}
-    You
-    {% else %}
-    {{ other_user.name }}
-    {% endif %}
-  </strong>: {{ msg.message }}
-  </p>
-  {% endfor %}
-</div>
-
-<input type="text" id="message" placeholder="Type a message">
-<button onclick="sendMessage()">Send</button><br>
-<a href="{{ url_for('dashboard') }}">dashboard</a>
-
-<script src="https://cdn.socket.io/4.0.1/socket.io.min.js"></script>
-<script>
-  const socket = io();
-  socket.emit("join_room", { room: "{{ room }}", username: "{{ current_user.name }}" });
-
-  function sendMessage() {
-    const message = document.getElementById("message").value;
-    if (message.trim() === "") return;
-
-
-    socket.emit("private_message", {
-      room: "{{ room }}",
-      message: message,
-      sender_id: "{{ current_user.id }}",
-      receiver_id: "{{ other_user.id }}",
-      username: "{{ current_user.name }}"
-    });
-
-    document.getElementById("message").value = "";
-  }
-
-  socket.on("receive_message", (data) => {
-    const chatBox = document.getElementById("chat-box");
-    chatBox.innerHTML += `<p><strong>${data.username == "{{current_user.name}}" ? "You" : data.username}:</strong> ${data.message}</p>`;
-  });
-</script> -->
-
-
 {% extends "base.html" %}
 {% block content %}
 <div class="container mt-4">
     <div class="card shadow-lg">
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Chat with {{ other_user.name }}</h5>
-            <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-sm">Dashboard</a>
+            <a href="{{ url_for('chat_list') }}" class="btn btn-light btn-sm">Chats</a>
         </div>
         <div class="card-body" id="chat-box" style="height: 400px; overflow-y: auto; background: #f8f9fa;">
             {% for msg in messages %}

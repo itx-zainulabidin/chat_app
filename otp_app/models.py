@@ -2,6 +2,7 @@ from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime, timedelta
 from flask_login import UserMixin
 
+# database
 db = SQLAlchemy()
 
 class User(db.Model, UserMixin):
@@ -11,7 +12,7 @@ class User(db.Model, UserMixin):
     password_hash = db.Column(db.String(255), nullable=False)
     is_verified = db.Column(db.Boolean, default=False)
 
-    # Relationships
+    # Relationships with simple and group messages
     messages_sent = db.relationship('Messages', foreign_keys='Messages.sender_id', backref='sender_user', lazy=True)
     messages_received = db.relationship('Messages', foreign_keys='Messages.receiver_id', backref='receiver_user', lazy=True)
     group_messages_sent = db.relationship('GroupMessage', foreign_keys='GroupMessage.sender_id', backref='sender_user', lazy=True)
@@ -38,7 +39,8 @@ class Room(db.Model):
     description = db.Column(db.String(255))
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
+    
+    # Relationship between chat - room and group messages
     group_messages = db.relationship('GroupMessage', backref='room', lazy=True)
 
 
