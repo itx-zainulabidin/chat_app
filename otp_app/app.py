@@ -5,7 +5,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from flask_socketio import SocketIO, emit, join_room, disconnect
 from apscheduler.schedulers.background import BackgroundScheduler
 from datetime import datetime, timedelta
-import random, os
+import random, os               
+
 
 from models import db, User, Messages, Room, GroupMessage
 from config import Config
@@ -23,10 +24,6 @@ from flask_jwt_extended.utils import decode_token
 app = Flask(__name__)
 app.config.from_object(Config)
 
-# Ensure a JWT secret key exists (prefer .env/Config)
-# app.config.setdefault("JWT_SECRET_KEY", os.environ.get("JWT_SECRET_KEY", "change-me-please"))
-# app.config.setdefault("JWT_ACCESS_TOKEN_EXPIRES", timedelta(hours=1))
-# app.config.setdefault("JWT_REFRESH_TOKEN_EXPIRES", timedelta(days=7))
 
 # Initialize extensions
 jwt = JWTManager(app)
@@ -117,11 +114,27 @@ def login():
         if user and check_password_hash(user.password_hash, password):
             if user.is_verified:
                 login_user(user)
+
+                access_token = create_access_token(identity=user.id)
+                refresh_token = create_refresh_token(identity=user.id)
+
+                # If API request 
+                if request.is_json or request.headers.get("Accept") == "application/json":
+                    return jsonify({
+                        "message": "Login successful",
+                        "access_token": access_token,
+                        "refresh_token": refresh_token
+                    }), 200
+
+                # Otherwise, normal web login
+                flash("Login successful!", "success")
                 return redirect(url_for('dashboard'))
+
             else:
                 flash("Email not verified.", "danger")
         else:
             flash("Invalid credentials.", "danger")
+
     return render_template('login.html')
 
 @app.route('/logout')
